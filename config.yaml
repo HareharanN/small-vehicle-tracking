@@ -1,0 +1,27 @@
+# Every threshold in the project lives here, with the reason for its value.
+
+data:
+  # Extracted VisDrone2019-MOT-train folder (contains sequences/ and annotations/).
+  # Read-only: the scripts copy what they need. Override with --source.
+  source: ~/Downloads/VisDrone2019-MOT-train/VisDrone2019-MOT-train
+  # Assumed, not documented: VisDrone ships bare JPEGs with no frame rate.
+  source_fps: 30
+  # Required by the assignment. 30 / 10 means we keep every 3rd source frame.
+  target_fps: 10
+  width: 1280
+  height: 720
+  clips:
+    # Reported results. Stops at 972 because the drone whip-pans at 975-997
+    # (100+ px per source frame); 1-972 is one continuous shot of 32.4 s.
+    test: {sequence: uav0000288_00001_v, start: 1, end: 972}
+    # Threshold tuning only, so the reported numbers are not tuned on test data.
+    tune: {sequence: uav0000278_00001_v, start: 1, end: 962}
+
+video:
+  # x264 quality, lower is better. 18 is close to visually lossless: stronger
+  # compression smears targets that are only ~20 px wide.
+  crf: 18
+
+definitions:
+  # "Small" = width AND height below this at 1280x720 (the brief's 40x40 px).
+  small_px: 40

@@ -1,0 +1,7 @@
+numpy
+scipy
+opencv-python
+PyYAML
+imageio-ffmpeg   # ships an ffmpeg binary, so no system install is needed
+matplotlib       # result plots only
+pytest

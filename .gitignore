@@ -1,0 +1,9 @@
+# Large or regenerable files stay out of git; the README links the final clips.
+data/
+weights/
+outputs/
+*.pt
+*.mp4
+.venv/
+__pycache__/
+.pytest_cache/
