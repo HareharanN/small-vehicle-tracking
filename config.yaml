@@ -26,6 +26,38 @@ definitions:
   # "Small" = width AND height below this at 1280x720 (the brief's 40x40 px).
   small_px: 40
 
+detector:
+  # Current Ultralytics generation, COCO weights. Downloaded on first use.
+  weights: weights/yolo26m.pt
+  class_names: [bicycle, motorcycle]
+  # full | tiles | tiles+full. Highest recall with COCO weights, but also the
+  # slowest; to be decided again on the tuning clip after any fine-tuning.
+  mode: tiles+full
+  # Full frame at its native width; also catches vehicles larger than the overlap.
+  full_size: 1280
+  # 3 x 2 tiles of about 492 x 400 px, enlarged about 2x, so a 20 px bike
+  # reaches the network at about 40 px.
+  tile_grid: [3, 2]
+  tile_size: 960
+  # 20% is 80+ px: any target up to that size is whole in at least one tile.
+  tile_overlap: 0.2
+  # Two boxes overlapping more than this are the same vehicle.
+  nms_iou: 0.5
+  # Very low on purpose: everything is cached, later steps set the real cut.
+  min_confidence: 0.01
+
+evaluation:
+  # IoU for a correct detection. 0.5 is the headline; 0.3 is reported beside it
+  # because the labels themselves drift (see README).
+  iou: [0.5, 0.3]
+  # An unmatched detection with at least this share inside an ignore area is
+  # dropped instead of counted as a false positive.
+  ignore_overlap: 0.5
+  # Fine-tune if recall on small moving targets is below gate_recall at the
+  # lowest confidence whose precision is at least gate_precision.
+  gate_recall: 0.8
+  gate_precision: 0.5
+
 camera_motion:
   # Enough corners to cover the scene after moving vehicles are thrown out.
   max_corners: 1000

@@ -3,5 +3,8 @@ scipy
 opencv-python
 PyYAML
 imageio-ffmpeg   # ships an ffmpeg binary, so no system install is needed
+torch
+torchvision
+ultralytics      # detector only (AGPL-3.0); the tracker does not use it
 matplotlib       # result plots only
 pytest
