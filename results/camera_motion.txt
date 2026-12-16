@@ -1,0 +1,23 @@
+== test clip ==
+frame pairs: 323, camera motion unknown: 0
+alignment error                             before             after
+                                      median / p95      median / p95
+held-out corners (px)                 3.22 / 21.06       0.26 / 0.87
+grey-level difference (0-255)        13.44 / 29.34       6.15 / 9.19
+label          boxes   share  small boxes  IDs only this
+moving          2077     40%         1435             34
+parked          3050     59%         1998             38
+unknown           18      0%           15              5
+IDs that change label: 20 of 97
+
+== tune clip ==
+frame pairs: 320, camera motion unknown: 0
+alignment error                             before             after
+                                      median / p95      median / p95
+held-out corners (px)                 3.63 / 24.80       0.61 / 1.49
+grey-level difference (0-255)        13.11 / 22.00       5.38 / 9.68
+label          boxes   share  small boxes  IDs only this
+moving           977     75%          911             23
+parked           327     25%          172              8
+unknown            0      0%            0              0
+IDs that change label: 2 of 33

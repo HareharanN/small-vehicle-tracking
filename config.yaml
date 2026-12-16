@@ -25,3 +25,31 @@ video:
 definitions:
   # "Small" = width AND height below this at 1280x720 (the brief's 40x40 px).
   small_px: 40
+
+camera_motion:
+  # Enough corners to cover the scene after moving vehicles are thrown out.
+  max_corners: 1000
+  # Low, so plain asphalt still contributes corners and not only shop signs.
+  corner_quality: 0.01
+  # Stops all corners clustering on one textured sign.
+  corner_spacing_px: 10
+  # Large window + 5 pyramid levels: reaches shifts of 100+ px between frames.
+  flow_window_px: 31
+  flow_levels: 5
+  # A corner tracked forward then back must return to within this distance.
+  round_trip_px: 1.0
+  # Max error for a corner to agree with the homography. Loose enough for mild
+  # lens distortion, tight enough to reject slow vehicles.
+  ransac_px: 3.0
+  # A homography needs 4 points; below ~50 agreeing ones it is guesswork.
+  min_inliers: 50
+
+moving:
+  # One second at 10 FPS: long enough for label jitter to average out.
+  window_frames: 10
+  # A track visible for less than half a second is too short to judge.
+  min_span_frames: 5
+  # Box widths per second. 1 = "moved more than its own width in a second".
+  start_speed: 1.0
+  # Stays moving until clearly stopped, so the label does not flicker near 1.
+  stop_speed: 0.5
