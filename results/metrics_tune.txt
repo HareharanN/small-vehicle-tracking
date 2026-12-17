@@ -1,0 +1,41 @@
+tune clip: 38 output tracks, 1586 boxes
+                                             IDF1  switches    MOTA  false pos.  on parked  misses  of boxes  vehicles
+all moving, IoU 0.5, strict                 47.1%         0  -30.5%         866         24     409       977        25
+all moving, IoU 0.5, adjusted for riders    57.5%         0   14.1%         430         24     409       977        25
+all moving, IoU 0.3, strict                 59.0%         2   -1.3%         723         32     265       977        25
+all moving, IoU 0.3, adjusted for riders    72.1%         2   43.3%         287         32     265       977        25
+small moving, IoU 0.5, strict               45.4%         0  -33.9%         816         24     404       911        24
+small moving, IoU 0.5, adjusted for riders  55.2%         0    9.7%         419         24     404       911        24
+small moving, IoU 0.3, strict               58.1%         2   -3.2%         677         32     261       911        24
+small moving, IoU 0.3, adjusted for riders  70.6%         2   40.4%         280         32     261       911        24
+
+Why 409 of 977 moving boxes were missed, IoU 0.5
+  detector  nothing detected near the bike                                     6    1%
+  detector  detected, but the box is too loose to count                      225   55%
+  too weak  detected, but below the confidence that continues a track        115   28%
+  tracker   birth: before the vehicle's first track, or it never got one      46   11%
+  tracker   track ended: after or between its tracks                           7    2%
+  tracker   moving filter: tracked, but judged parked or unknown              10    2%
+  tracker   other: output there was given to a neighbouring vehicle            0    0%
+
+Why 265 of 977 moving boxes were missed, IoU 0.3
+  detector  nothing detected near the bike                                     6    2%
+  detector  detected, but the box is too loose to count                       26   10%
+  too weak  detected, but below the confidence that continues a track        120   45%
+  tracker   birth: before the vehicle's first track, or it never got one      78   29%
+  tracker   track ended: after or between its tracks                          21    8%
+  tracker   moving filter: tracked, but judged parked or unknown              11    4%
+  tracker   other: output there was given to a neighbouring vehicle            3    1%
+
+Share of moving boxes found, IoU 0.3
+  box size, px             0 to 15       55%  of 438
+  box size, px            15 to 25       87%  of 393
+  box size, px            25 to 40       90%  of 135
+  box size, px            40 to 1000    100%  of 11
+  brightness, 0-255       80 to 160      73%  of 977
+  time, s                  0 to 5.45     81%  of 137
+  time, s               5.45 to 10.85    55%  of 62
+  time, s              10.85 to 16.25    61%  of 293
+  time, s              16.25 to 21.65    90%  of 281
+  time, s              21.65 to 27.05    77%  of 65
+  time, s              27.05 to 33       60%  of 139

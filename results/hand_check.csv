@@ -1,0 +1,18 @@
+track,boxes,first_frame,last_frame,verdict,note
+2,7,25,42,mistake,"parked bikes, then people and a street lamp"
+6,5,17,23,mistake,"parked moped, then pedestrians"
+7,8,1,13,mistake,"parked bicycle, then people"
+15,11,19,33,mistake,"parked bikes, then a person standing beside one"
+18,10,20,36,mistake,hops along a row of parked bikes
+20,6,9,22,mistake,two pedestrians
+38,45,84,133,moving bike,moped pulling out; unlabelled at first
+40,41,67,125,moving bike,unlabelled at first; the last box (126) jumps to a car
+43,7,72,88,moving bike,unlabelled at first
+45,4,168,174,moving bike,labelled; the label sits beside the bicycle
+54,6,126,131,moving bike,labelled; the label covers only the lower half
+67,39,191,236,moving bike,cyclist without a label
+68,35,194,228,moving bike,cyclist without a label
+72,83,201,295,moving bike,only the rider is labelled for part of it
+73,107,203,317,moving bike,unlabelled until it is close
+78,64,230,319,moving bike,unlabelled at first
+85,6,318,323,mistake,red object on the ground

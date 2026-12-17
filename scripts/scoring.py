@@ -3,7 +3,7 @@ import motmetrics as mm
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-from common import in_ignore_area, intersections, iou_matrix
+from common import in_ignore_area, intersections, iou_matrix, is_small
 
 METRICS = ["mota", "idf1", "num_switches", "num_false_positives", "num_misses",
            "num_unique_objects", "mostly_tracked"]
@@ -34,12 +34,14 @@ def is_rider(boxes, people, two_wheelers, min_share):
     return (covered.max(axis=1) >= min_share) & ~on_bike
 
 
-def score(gt, output, min_iou, ignore_overlap, skip_riders=False):
+def score(gt, output, min_iou, ignore_overlap, skip_riders=False, small_px=None):
     """Score MOT rows against the moving vehicles of one clip.
 
     Output that matches no moving vehicle is a false positive, parked bikes
     included, unless it lies in an ignore area. skip_riders gives the adjusted
     score: output on a rider whose bike is unlabelled is dropped as well.
+    small_px scores small vehicles only. Output on a larger moving vehicle, or
+    unmatched output that is itself larger, then counts neither way.
     """
     acc, on_parked = mm.MOTAccumulator(auto_id=True), 0
     moving, parked = gt.rows[gt.moving], gt.rows[~gt.moving]
@@ -51,8 +53,14 @@ def score(gt, output, min_iou, ignore_overlap, skip_riders=False):
         drop = in_ignore_area(boxes, now(gt.ignore)[:, 2:6], ignore_overlap)
         if skip_riders:
             drop |= is_rider(boxes, now(gt.people)[:, 2:6], now(gt.rows)[:, 2:6], ignore_overlap)
-        unmatched = best_pairs(boxes, truth[:, 2:6], min_iou) < 0
+        partner = best_pairs(boxes, truth[:, 2:6], min_iou)
+        unmatched = partner < 0
         keep = ~(drop & unmatched)
+        if small_px:
+            small_truth = is_small(truth[:, 4:6], small_px)
+            keep &= np.where(unmatched, is_small(boxes[:, 2:4], small_px),
+                             small_truth[partner] if len(truth) else False)
+            truth = truth[small_truth]
         on_parked += (best_pairs(boxes[keep & unmatched], now(parked)[:, 2:6], min_iou) >= 0).sum()
         out = out[keep]
         distance = 1 - iou_matrix(truth[:, 2:6], out[:, 2:6])

@@ -1,0 +1,17 @@
+IoU threshold on the tuning clip (strict IDF1 at IoU 0.5)
+  camera motion on : 0.05: 47.9%, 0.1: 48.4%, 0.15: 47.6%, 0.2: 47.8%, 0.3: 46.1%, 0.4: 44.3% -> 0.1
+  camera motion off: 0.05: 30.6%, 0.1: 31.4%, 0.15: 30.3%, 0.2: 30.5%, 0.3: 25.4%, 0.4: 24.9% -> 0.1
+
+== test clip, strict ==
+cost      camera motion   IDF1 @0.5 IDF1 @0.3  switches @0.5  @0.3  MOTA @0.5  misses  false pos.  tracks
+distance  on                  50.2%     55.6%              7     8      23.3%    1145         442      85
+distance  off                 33.9%     37.0%             43    46      15.8%    1182         524     124
+IoU       on                  49.2%     54.2%              6     8      24.5%    1182         380      93
+IoU       off                 36.3%     39.0%             27    29      20.0%    1260         375     151
+
+== tune clip, strict ==
+cost      camera motion   IDF1 @0.5 IDF1 @0.3  switches @0.5  @0.3  MOTA @0.5  misses  false pos.  tracks
+distance  on                  47.1%     59.0%              0     2     -30.5%     409         866      61
+distance  off                 33.4%     41.4%             22    23     -29.5%     455         788     111
+IoU       on                  48.4%     59.7%              0     2     -25.8%     401         828      61
+IoU       off                 31.4%     38.6%             14    18     -29.6%     561         691     135

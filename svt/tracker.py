@@ -68,11 +68,14 @@ class Tracker:
         return np.minimum(self._cfg["gate"] + self._cfg["gate_growth"] * misses,
                           self._cfg["gate_cap"])
 
+    def _cost(self, detections):
+        return distance_cost(self._active, detections)
+
     def _match(self, detections):
         """Return (track index, detection index) pairs."""
         if not self._active or not len(detections):
             return []
-        cost, gates = distance_cost(self._active, detections), self._gates()[:, None]
+        cost, gates = self._cost(detections), self._gates()[:, None]
         ratio = (np.sqrt(detections[:, 2] * detections[:, 3])[None]
                  / np.array([t.filter.size for t in self._active])[:, None])
         allowed = cost < gates

@@ -50,3 +50,13 @@ def test_riders_are_skipped_only_in_the_adjusted_score_and_only_without_a_bike()
     assert score(rider, out, 0.5, 0.5, skip_riders=True)["num_false_positives"] == 0
     on_parked_bike = truth(TWO_BIKES, parked=extra, people=extra)
     assert score(on_parked_bike, out, 0.5, 0.5, skip_riders=True)["num_false_positives"] == 1
+
+
+def test_small_only_ignores_larger_vehicles_on_both_sides():
+    big = rows((1, 5, 400, 400))
+    big[:, 4:6] = 60
+    gt = truth(np.vstack([TWO_BIKES, big]))
+    everything = score(gt, np.vstack([TWO_BIKES, big]), 0.5, 0.5, small_px=40)
+    assert everything["mota"] == 1 and everything["num_unique_objects"] == 2
+    missed_big = score(gt, TWO_BIKES, 0.5, 0.5, small_px=40)
+    assert missed_big["num_misses"] == 0

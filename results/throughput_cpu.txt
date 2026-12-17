@@ -1,0 +1,9 @@
+device: cpu, CPU: Intel64 Family 6 Model 186 Stepping 2, GenuineIntel, 8 torch threads, 60 frames
+stage                             ms/frame     p95
+decode                                 2.2     2.0
+camera motion                         23.9    26.3
+detect                               468.4   496.5
+track                                  1.0     1.3
+moving filter                          0.9
+sum of stages                        496.4
+end to end, video to MOT file:   2.0 FPS

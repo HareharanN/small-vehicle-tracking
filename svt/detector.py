@@ -1,6 +1,13 @@
 """YOLO two-wheeler detector with tiled inference for small targets."""
+import cv2
 import numpy as np
-from ultralytics import YOLO
+
+_cv_threads = cv2.getNumThreads()
+from ultralytics import YOLO  # noqa: E402
+
+# Importing Ultralytics turns OpenCV's multithreading off for the whole program,
+# which makes the camera-motion step about four times slower. Turn it back on.
+cv2.setNumThreads(_cv_threads)
 
 MODES = ("full", "tiles", "tiles+full")
 

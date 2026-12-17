@@ -1,0 +1,10 @@
+device: NVIDIA GeForce RTX 4060 Laptop GPU, CPU: Intel64 Family 6 Model 186 Stepping 2, GenuineIntel, 10 torch threads, 324 frames
+stage                             ms/frame     p95
+decode                                 1.6     1.6
+camera motion                         21.9    23.9
+detect                                18.5    20.5
+track                                  0.6     0.9
+moving filter                          0.6
+sum of stages                         43.2
+end to end, video to MOT file:   23.3 FPS
+end to end, with annotated MP4:  19.0 FPS

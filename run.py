@@ -23,13 +23,16 @@ from svt.weights import ensure_weights
 ROOT = Path(__file__).resolve().parent
 
 
-def track_video(video, cfg, device):
-    """Run the pipeline. Returns (MOT rows, camera map per frame from frame 1)."""
+def load_detector(cfg, device):
     weights = ensure_weights(ROOT / cfg["detector"]["weights"], cfg["detector"]["weights_url"])
-    detector = Detector(cfg["detector"], device, weights=weights)
+    return Detector(cfg["detector"], device, weights=weights)
+
+
+def track_video(frames, cfg, detector):
+    """Run the pipeline. Returns (MOT rows, camera map per frame from frame 1)."""
     camera, tracker = CameraMotion(cfg["camera_motion"]), Tracker(cfg["tracker"])
     steps = [None]  # unused entry, because frames are numbered from 1
-    for frame in read_frames(video):
+    for frame in frames:
         steps.append(camera.update(frame))
         tracker.update(detector(frame), steps[-1])
     return moving_rows(tracker.finish(), steps, cfg["moving"]), steps
@@ -56,7 +59,7 @@ def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
 
     device, start = pick_device(args.device), time.perf_counter()
-    rows, steps = track_video(args.video, cfg, device)
+    rows, steps = track_video(read_frames(args.video), cfg, load_detector(cfg, device))
     args.out.mkdir(parents=True, exist_ok=True)
     name = args.out / f"{args.video.stem}_tracks"
     np.savetxt(f"{name}.txt", np.column_stack([rows, np.full((len(rows), 3), -1)]), delimiter=",",

@@ -1,0 +1,48 @@
+test clip: 55 output tracks, 1594 boxes
+                                             IDF1  switches    MOTA  false pos.  on parked  misses  of boxes  vehicles
+all moving, IoU 0.5, strict                 50.2%         7   23.3%         442         25    1145      2077        54
+all moving, IoU 0.5, adjusted for riders    50.5%         7   24.2%         422         25    1145      2077        54
+all moving, IoU 0.5, hand-checked           53.1%         7   32.4%         252         25    1145      2077        54
+all moving, IoU 0.3, strict                 55.6%         8   35.1%         318         38    1021      2077        54
+all moving, IoU 0.3, adjusted for riders    55.9%         8   36.1%         298         38    1021      2077        54
+all moving, IoU 0.3, hand-checked           58.8%         8   44.3%         128         38    1021      2077        54
+small moving, IoU 0.5, strict               43.6%         4   15.3%         352          6     859      1435        46
+small moving, IoU 0.5, adjusted for riders  44.0%         4   16.7%         332          6     859      1435        46
+small moving, IoU 0.5, hand-checked         47.2%         4   28.1%         169          6     859      1435        46
+small moving, IoU 0.3, strict               48.7%         4   27.8%         259         10     773      1435        46
+small moving, IoU 0.3, adjusted for riders  49.1%         4   29.2%         239         10     773      1435        46
+small moving, IoU 0.3, hand-checked         52.8%         4   40.6%          76         10     773      1435        46
+
+Why 1145 of 2077 moving boxes were missed, IoU 0.5
+  detector  nothing detected near the bike                                   207   18%
+  detector  detected, but the box is too loose to count                      359   31%
+  too weak  detected, but below the confidence that continues a track        461   40%
+  tracker   birth: before the vehicle's first track, or it never got one      59    5%
+  tracker   track ended: after or between its tracks                          20    2%
+  tracker   moving filter: tracked, but judged parked or unknown              39    3%
+  tracker   other: output there was given to a neighbouring vehicle            0    0%
+
+Why 1021 of 2077 moving boxes were missed, IoU 0.3
+  detector  nothing detected near the bike                                   207   20%
+  detector  detected, but the box is too loose to count                       50    5%
+  too weak  detected, but below the confidence that continues a track        607   59%
+  tracker   birth: before the vehicle's first track, or it never got one      72    7%
+  tracker   track ended: after or between its tracks                          32    3%
+  tracker   moving filter: tracked, but judged parked or unknown              45    4%
+  tracker   other: output there was given to a neighbouring vehicle            8    1%
+
+Share of moving boxes found, IoU 0.3
+  box size, px             0 to 15        3%  of 116
+  box size, px            15 to 25       49%  of 640
+  box size, px            25 to 40       51%  of 988
+  box size, px            40 to 1000     71%  of 333
+  brightness, 0-255        0 to 50       19%  of 267
+  brightness, 0-255       50 to 80       60%  of 448
+  brightness, 0-255       80 to 160      59%  of 901
+  brightness, 0-255      160 to 256      44%  of 461
+  time, s                  0 to 5.45     51%  of 569
+  time, s               5.45 to 10.85    41%  of 296
+  time, s              10.85 to 16.25    41%  of 204
+  time, s              16.25 to 21.65    81%  of 326
+  time, s              21.65 to 27.05    67%  of 284
+  time, s              27.05 to 33       26%  of 398
