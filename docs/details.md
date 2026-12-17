@@ -147,7 +147,8 @@ On the tuning clip both bridged 8 gaps, all correctly. On the test clip, distanc
 Times refer to the annotated video.
 
 - At IoU 0.3 the tracker finds 19% of moving bikes in the darkest areas and about 60% in normal light. It finds 3% of those under 15 px, and 26% in the last 5 seconds.
-- One rider on the crossing is found in only 9% of frames from 0:00 to 0:10. A rider in pink at 0:14 gets no detection at all.
+- One rider on the crossing is found in only 9% of frames from 0:00 to 0:10.
+- From 0:13 to 0:15 (frames 134 to 150) the output is almost empty: it covers 4 of 69 moving boxes at IoU 0.3. The detector finds nothing above 0.2 confidence for 37 of them, and 22 more stay under the 0.4 needed to start a track. None of these riders is in the darkest areas, and about half are in bright sunlight (brightness above 160). The rider in pink stays under 0.1 confidence until 0:14, then varies from 0.1 to 0.44, and is never output in this stretch.
 - At 0:21, ID 68 moves from a bike carrying two people to the cyclist beside it.
 - Tracks 2, 6, 7 and 15 start on parked bikes and end on people (15 on a person standing beside a bike). Track 18 hops along a row of parked bikes, and track 20 follows two pedestrians from the start. The cost compares only position and size, so the tracker cannot tell a person from a bike.
 

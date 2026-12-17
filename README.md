@@ -63,10 +63,12 @@ Milliseconds per frame on an RTX 4060 Laptop and i7-13620H:
 | GPU | 19 | 22 | 1 | **23 FPS** (19 with video output) |
 | CPU | 460 | 24 | 2 | 2 FPS |
 
+CPU results may differ slightly from GPU (57 vehicles instead of 55) because of floating-point differences: the GPU runs the detector in half precision.
+
 ## Where it fails
 
 1. Recall drops to 19% in the darkest areas and 3% for bikes under 15 px. The last 5 seconds are the worst.
-2. Some visible riders are missed. One in pink at 0:14 gets no detection.
+2. Almost no boxes appear [from 0:13 to 0:15](docs/details.md#failures-in-detail), although riders are visible, such as one in pink at 0:14. The detector misses them or is too unsure to start a track, even though they are in normal or bright light.
 3. At 0:21, ID 68 jumps to the cyclist beside it.
 4. Tracks 2, 6, 7 and 15 drift from a parked bike onto a person and are output as moving. The cost has no appearance term.
 5. Six of the seven mistaken tracks fall between 0:00 and 0:04, when the drone is above [the most crowded parked rows](docs/details.md#why-mistakes-cluster-at-the-start). Five jump to a neighbour and end soon after, too early for the one-jump filter to reject them.
@@ -75,7 +77,7 @@ Milliseconds per frame on an RTX 4060 Laptop and i7-13620H:
 
 Of the missed boxes, 49% have no usable detection, 40% are detected too weakly and 10% are lost by the tracker.
 
-1. Train the detector further on shade and tiny bikes.
+1. Train the detector further on shade, bright sunlight and tiny bikes.
 2. Lower the continue threshold, tuned on held-out data. On our tuning clip, lower values scored worse.
 3. Check appearance when a track resumes after missed frames, to stop jumps to pedestrians.
 

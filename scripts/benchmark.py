@@ -77,6 +77,7 @@ def main():
     lines += [f"{'sum of stages':<32}{sum(ms.mean() for ms in stages.values()):>10.1f}",
               f"end to end, video to MOT file:   {args.frames / tracking:.1f} FPS"]
     if args.frames == len(steps) - 1 == 324:
+        (ROOT / "outputs").mkdir(exist_ok=True)
         start = time.perf_counter()
         write_video(video, ROOT / "outputs" / "benchmark.mp4", rows, steps, cfg)
         total = tracking + time.perf_counter() - start
