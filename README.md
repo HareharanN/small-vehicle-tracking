@@ -124,7 +124,7 @@ Written from scratch with numpy and scipy, in [`svt/tracker.py`](svt/tracker.py)
 
 1. **Predict.** A constant-velocity Kalman filter moves each track one frame on. The camera homography then moves the predicted centre and turns the velocity, so a parked bike stays parked when the drone pans. We do not transform the covariance, because the camera barely rotates or zooms between two frames.
 2. **Match.** The cost is the centre distance divided by box size, solved in one Hungarian pass. We avoid IoU because it is zero for a near miss and for a box across the street alike. A match must lie within 1.5 box sizes, widening with missed frames up to 3, and may not differ more than 2× in size.
-3. **Birth.** A track starts only from a detection of at least 0.4 confidence that does not overlap an already claimed vehicle. It gets an ID after 3 hits in its first 4 frames. The overlap rule matters: the detector sometimes boxes a bike with and without its rider, and without the rule two tracks took turns on it (79 ID switches on the tuning clip, 0 with it).
+3. **Birth.** A track starts only from a detection of at least 0.4 confidence that does not overlap an already claimed vehicle. It gets an ID after 3 hits in its first 4 frames. The overlap rule matters: the detector sometimes boxes a bike with and without its rider, and without the rule two tracks took turns on it (22 ID switches on the tuning clip, 0 with it).
 4. **Continue and end.** A detection of 0.2 is enough to continue a track. After more than 10 missed frames (one second) the track ends.
 5. **Output.** Only the moving parts of a track are written. Each track is judged on its whole history, so this is offline processing with about one second of look-ahead.
 
