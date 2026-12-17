@@ -27,12 +27,13 @@ definitions:
   small_px: 40
 
 detector:
-  # Current Ultralytics generation, COCO weights. Downloaded on first use.
-  weights: weights/yolo26m.pt
-  class_names: [bicycle, motorcycle]
-  # full | tiles | tiles+full. Highest recall with COCO weights, but also the
-  # slowest; to be decided again on the tuning clip after any fine-tuning.
-  mode: tiles+full
+  # YOLO26m fine-tuned by scripts/train_detector.py.
+  weights: weights/yolo26m_visdrone.pt
+  # COCO names, plus the single class of our fine-tuned model.
+  class_names: [bicycle, motorcycle, two-wheeler]
+  # full | tiles | tiles+full. On the tuning clip the fine-tuned model finds as
+  # much in the full frame as with tiles added, in a fifth of the time.
+  mode: full
   # Full frame at its native width; also catches vehicles larger than the overlap.
   full_size: 1280
   # 3 x 2 tiles of about 492 x 400 px, enlarged about 2x, so a 20 px bike
@@ -45,6 +46,33 @@ detector:
   nms_iou: 0.5
   # Very low on purpose: everything is cached, later steps set the real cut.
   min_confidence: 0.01
+
+training:
+  # COCO weights to start from; Ultralytics downloads them on first use.
+  start_weights: weights/yolo26m.pt
+  # Used to pick the best epoch. Never the test or tuning clip.
+  held_out: [uav0000360_00001_v, uav0000315_00000_v, uav0000248_00001_v]
+  # Flights kept out of training. Sharing a flight number with a clip or a
+  # held-out sequence excludes a flight automatically; these share a *place*,
+  # found by feature matching and by looking at every sequence.
+  excluded_flights:
+    "0000289": same street as the test junction
+    "0000308": same junction as the test clip
+    "0000309": ends at the test junction
+    "0000357": same junction as the test clip, similar light
+    "0000279": same road as the tuning clip
+    "0000316": possibly the same neighbourhood as held-out uav0000315
+  # Neighbouring frames are near duplicates; every 10th keeps the variety.
+  frame_step: 10
+  # Train at the clip's resolution so targets keep their pixel size.
+  image_size: 1280
+  # YOLO26m at 1280 px needs 9.7 GB at batch 4; on an 8 GB card that spills into
+  # system memory and runs many times slower.
+  batch: 2
+  epochs: 50
+  # Stop once the held-out score has not improved for this many epochs.
+  patience: 12
+  seed: 0
 
 evaluation:
   # IoU for a correct detection. 0.5 is the headline; 0.3 is reported beside it

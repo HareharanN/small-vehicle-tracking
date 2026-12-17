@@ -2,7 +2,7 @@
 
 Detects and tracks small moving two-wheelers in 1280×720, 10 FPS drone video, with a tracker written from scratch.
 
-**Status: in progress.** Data preparation, camera-motion compensation and the moving/parked rule are done, and the pretrained detector has been measured; fine-tuning, tracking and results will be added as they are built.
+**Status: in progress.** Data preparation, camera-motion compensation, the moving/parked rule and the fine-tuned detector are done; tracking and results will be added as they are built.
 
 ## Setup
 
@@ -42,7 +42,7 @@ python scripts/label_moving.py
 - **Some labels drift off the bike.** In the example below the box is right at frame 560, well off at 580 and right again at 600. These are the original labels on the original frames.
 - **Rider boxes are inconsistent.** Some include the rider and others cover only the bike.
 - **Many mopeds are labelled "bicycle"**, so we treat bicycle and motor as one "two-wheeler" class.
-- **Some labels cover hidden bikes, and some visible bikes have none.**
+- **Some labels cover hidden bikes, and many visible bikes have none.** At confidence 0.2, 52% of detections on the tuning clip and 26% on the test clip are away from any labelled two-wheeler. We looked at 30 random ones per clip: about three quarters were real two-wheelers. Often only the rider is labelled, as "people" (category 2), so measured precision is lower than the real one.
 
 We did not edit any ground truth. Because a correct detection can miss IoU 0.5 through label error alone, results at IoU 0.5 are the headline and IoU 0.3 is reported alongside.
 
@@ -72,19 +72,38 @@ Full numbers, including the moving/parked counts, are in [`results/camera_motion
 
 ## Detection
 
-We start from YOLO26m with COCO weights and merge its bicycle and motorcycle classes. Three modes were compared: the full frame at 1280 px, 3×2 overlapping tiles enlarged about 2×, and both merged with our own NMS.
+We use YOLO26m with bicycle and motorcycle merged into one class. COCO weights miss most targets here, because COCO has few small vehicles seen from above, so we fine-tuned on the rest of VisDrone2019-MOT-train.
 
-Small moving targets on the test clip, at confidence 0.1:
+Recall on small moving targets, COCO weights → fine-tuned:
 
-| Mode | ms/frame (RTX 4060 Laptop) | Recall, IoU 0.5 | Recall, IoU 0.3 | Precision, IoU 0.5 |
-|---|---|---|---|---|
-| Full frame | 17 | 30% | 38% | 59% |
-| Tiles | 92 | 32% | 46% | 50% |
-| Tiles + full | 112 | 38% | 52% | 49% |
+| Clip, mode | ms/frame (RTX 4060 Laptop) | Confidence | Recall, IoU 0.5 | Recall, IoU 0.3 | Precision, IoU 0.5 |
+|---|---|---|---|---|---|
+| Tuning, full frame | 22 | 0.01 | 26 → 75% | 44 → 95% | 14 → 10% |
+| | | 0.10 | 19 → 68% | 33 → 89% | 29 → 25% |
+| Tuning, tiles | 98 | 0.10 | 20 → 61% | 45 → 80% | 20 → 27% |
+| Tuning, tiles + full | 121 | 0.10 | 24 → 68% | 49 → 88% | 20 → 21% |
+| Test, full frame | 22 | 0.01 | 40 → 68% | 55 → 84% | 30 → 22% |
+| | | 0.10 | 30 → 52% | 38 → 64% | 59 → 45% |
+| Test, tiles | 98 | 0.10 | 32 → 43% | 46 → 50% | 50 → 41% |
+| Test, tiles + full | 122 | 0.10 | 38 → 56% | 52 → 69% | 49 → 39% |
 
-Pretrained weights are not good enough here: COCO has few small vehicles seen from above. The full confidence sweep for both clips is in [`results/detector_yolo26m.txt`](results/detector_yolo26m.txt), and randomly chosen misses are in [`results/missed_yolo26m.jpg`](results/missed_yolo26m.jpg).
+- **Small objects.** We tried enlarging the picture: 3×2 overlapping tiles at about 2×, alone and merged with the full frame. It helped the COCO weights. After fine-tuning at 1280 px, the full frame alone does as well on the tuning clip and is over five times faster, so that is what we use.
+- **The target we set was missed.** We wanted 80% recall at 50% precision. At that precision the fine-tuned model reaches 5% on the tuning clip and 50% on the test clip. Unlabelled bikes hold precision down (see data caveats), but real misses remain too.
+- **The tracker gets weak detections as well.** Most moving bikes are found at low confidence, so a weak detection may continue a track but not start one.
+
+Full confidence sweeps: [COCO weights](results/detector_yolo26m.txt), [fine-tuned](results/detector_yolo26m_visdrone.txt). Random misses: [COCO weights](results/missed_yolo26m.jpg), [fine-tuned](results/missed_yolo26m_visdrone.jpg).
 
 ```
 python scripts/eval_detector.py   # caches detections for the tracker
 python scripts/show_misses.py
 ```
+
+### Fine-tuning
+
+```
+python scripts/train_detector.py            # add --resume after an interruption
+```
+
+- **Data:** every 10th frame of 43 sequences (1,739 frames), resized to 1280×720, with ignored regions greyed out. The list is in [`results/training_split.txt`](results/training_split.txt).
+- **No leakage:** we left out both clips, every flight they belong to, and six more flights. Five of those show the same places as our clips, and one may share a neighbourhood with a held-out sequence. We found them by feature matching and by looking at every sequence.
+- **Choosing the model:** the best epoch was picked on three held-out sequences, never on our clips. Training stopped itself after 30 epochs and kept epoch 18 (held-out mAP50 0.51). It took 1.7 hours.
