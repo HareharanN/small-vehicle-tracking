@@ -15,11 +15,11 @@ The extra Windows step is only for NVIDIA GPUs, because the default Windows buil
 
 ## Input clip
 
-Save the clip as `data/test.mp4`, or pass any other video with `--video`. The thresholds assume about 10 FPS.
+Save [the clip](https://github.com/HareharanN/small-vehicle-tracking/releases/download/v1.0/test.mp4) as `data/test.mp4`, or pass any other video with `--video`. The thresholds assume about 10 FPS.
 
 ## Detector weights
 
-The weights (44 MB) are not in the repository. If `weights/yolo26m_visdrone.pt` is missing, `run.py` downloads it from `detector.weights_url` in `config.yaml`. That URL is a placeholder until the weights are published. Until then, train them as described in [details](details.md#fine-tuning).
+The weights (44 MB) are not in the repository. If `weights/yolo26m_visdrone.pt` is missing, `run.py` downloads it from `detector.weights_url` in `config.yaml`. To train them yourself, see [details](details.md#fine-tuning).
 
 ## Tested versions
 

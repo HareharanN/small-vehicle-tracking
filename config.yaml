@@ -31,8 +31,8 @@ definitions:
 detector:
   # YOLO26m fine-tuned by scripts/train_detector.py.
   weights: weights/yolo26m_visdrone.pt
-  # Where run.py downloads that file if it is missing. Placeholder for now.
-  weights_url: https://github.com/REPLACE-ME/small-vehicle-tracking/releases/download/v1.0/yolo26m_visdrone.pt
+  # Where run.py downloads that file if it is missing.
+  weights_url: https://github.com/HareharanN/small-vehicle-tracking/releases/download/v1.0/yolo26m_visdrone.pt
   # COCO names, plus the single class of our fine-tuned model.
   class_names: [bicycle, motorcycle, two-wheeler]
   # full | tiles | tiles+full. On the tuning clip the fine-tuned model finds as

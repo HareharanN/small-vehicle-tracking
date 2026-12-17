@@ -2,7 +2,7 @@
 
 Detects and tracks small moving two-wheelers in 720p, 10 FPS drone video. The tracker is written from scratch with numpy and scipy. It runs at 23 FPS on a laptop GPU, so it keeps up with the 10 FPS source in real time.
 
-Videos: [input clip](TODO-LINK), [annotated result](TODO-LINK)
+Videos: [input clip](https://github.com/HareharanN/small-vehicle-tracking/releases/download/v1.0/test.mp4), [annotated result](https://github.com/HareharanN/small-vehicle-tracking/releases/download/v1.0/test_tracks.mp4)
 
 ## Results
 
