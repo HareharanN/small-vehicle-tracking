@@ -1,0 +1,27 @@
+== Ceiling: ground-truth boxes as detections, IoU 0.5 ==
+                                     MOTA   IDF1  switches  false pos.  on parked  misses
+tune clip                          100.0% 100.0%         0           0          0       0
+test clip                           96.1%  96.4%         5          52         52      23
+
+== Tuning clip, real detections, settings from config.yaml ==
+                                     MOTA   IDF1  switches  false pos.  on parked  misses
+IoU 0.5, untouched labels          -30.5%  47.1%         0         866         24     409
+IoU 0.5, adjusted for riders        14.1%  57.5%         0         430         24     409
+IoU 0.3, untouched labels           -1.3%  59.0%         2         723         32     265
+IoU 0.3, adjusted for riders        43.3%  72.1%         2         287         32     265
+
+== Tuning clip, IDF1 adjusted for riders, IoU 0.5: birth confidence (rows) x continue confidence ==
+          0.05     0.1    0.15     0.2    0.25     0.3
+0.3      47.3%   49.9%   50.3%   56.9%   57.7%   57.1%
+0.35     48.7%   50.8%   52.3%   57.6%   58.3%   57.9%
+0.4      50.2%   51.6%   52.5%   57.5%   58.0%   57.7%
+0.45     48.6%   49.7%   50.4%   55.2%   55.9%   55.6%
+0.5      44.8%   45.2%   45.0%   49.0%   48.9%   48.5%
+
+== Tuning clip, MOTA adjusted for riders, IoU 0.5: birth confidence (rows) x continue confidence ==
+          0.05     0.1    0.15     0.2    0.25     0.3
+0.3     -19.9%   -8.1%   -1.6%    8.0%   13.4%   15.9%
+0.35     -9.5%   -2.5%    4.6%   11.9%   16.7%   17.7%
+0.4      -1.3%    4.9%   10.2%   14.1%   17.0%   18.9%
+0.45      1.0%    6.7%   10.8%   15.5%   18.0%   19.2%
+0.5       7.6%   10.3%   11.5%   15.0%   16.1%   17.2%

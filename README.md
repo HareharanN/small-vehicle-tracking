@@ -2,7 +2,7 @@
 
 Detects and tracks small moving two-wheelers in 1280×720, 10 FPS drone video, with a tracker written from scratch.
 
-**Status: in progress.** Data preparation, camera-motion compensation, the moving/parked rule and the fine-tuned detector are done; tracking and results will be added as they are built.
+**Status: in progress.** The whole pipeline runs. Final scores on the test clip, the ablation and throughput will be added next.
 
 ## Setup
 
@@ -16,6 +16,16 @@ Python 3.12. From the repository root:
 | `pip install -r requirements.txt` | `pip install -r requirements.txt` |
 
 The extra Windows step is for NVIDIA GPUs: the default Windows build of PyTorch is CPU-only. The code picks CUDA, then Apple MPS, then CPU; every script that runs the detector accepts `--device` to override this.
+
+## Run
+
+```
+python run.py --video data/test.mp4
+```
+
+This writes `outputs/test_tracks.mp4` (boxes, IDs, trails) and `outputs/test_tracks.txt` (MOT format). Any video works, but the thresholds assume about 10 FPS.
+
+**Detector weights** (44 MB) are not in the repository. If `weights/yolo26m_visdrone.pt` is missing, `run.py` downloads it from `detector.weights_url` in `config.yaml`. *That URL is a placeholder until the weights are published;* until then, train them as described under Fine-tuning.
 
 ## Data
 
@@ -107,3 +117,37 @@ python scripts/train_detector.py            # add --resume after an interruption
 - **Data:** every 10th frame of 43 sequences (1,739 frames), resized to 1280×720, with ignored regions greyed out. The list is in [`results/training_split.txt`](results/training_split.txt).
 - **No leakage:** we left out both clips, every flight they belong to, and six more flights. Five of those show the same places as our clips, and one may share a neighbourhood with a held-out sequence. We found them by feature matching and by looking at every sequence.
 - **Choosing the model:** the best epoch was picked on three held-out sequences, never on our clips. Training stopped itself after 30 epochs and kept epoch 18 (held-out mAP50 0.51). It took 1.7 hours.
+
+## Tracker
+
+Written from scratch with numpy and scipy, in [`svt/tracker.py`](svt/tracker.py) and [`svt/kalman.py`](svt/kalman.py). Each frame:
+
+1. **Predict.** A constant-velocity Kalman filter moves each track one frame on. The camera homography then moves the predicted centre and turns the velocity, so a parked bike stays parked when the drone pans. We do not transform the covariance, because the camera barely rotates or zooms between two frames.
+2. **Match.** The cost is the centre distance divided by box size, solved in one Hungarian pass. We avoid IoU because it is zero for a near miss and for a box across the street alike. A match must lie within 1.5 box sizes, widening with missed frames up to 3, and may not differ more than 2× in size.
+3. **Birth.** A track starts only from a detection of at least 0.4 confidence that does not overlap an already claimed vehicle. It gets an ID after 3 hits in its first 4 frames. The overlap rule matters: the detector sometimes boxes a bike with and without its rider, and without the rule two tracks took turns on it (79 ID switches on the tuning clip, 0 with it).
+4. **Continue and end.** A detection of 0.2 is enough to continue a track. After more than 10 missed frames (one second) the track ends.
+5. **Output.** Only the moving parts of a track are written. Each track is judged on its whole history, so this is offline processing with about one second of look-ahead.
+
+All noise levels and distances are in box sizes, so near and far bikes are treated alike. Thresholds were chosen on the tuning clip only; only the two confidences change the result much.
+
+**Ceiling.** Given the ground-truth boxes of every bike without their IDs, the tracker reaches:
+
+| Clip | MOTA | IDF1 | ID switches |
+|---|---|---|---|
+| Tuning | 100% | 100% | 0 |
+| Test | 96.1% | 96.4% | 5 |
+
+Most of the loss on the test clip is in crowded parked rows where the labels themselves jump from one bike to the next. Numbers and the threshold sweep: [`results/tracker_tuning.txt`](results/tracker_tuning.txt).
+
+```
+python scripts/tune_tracker.py
+pytest tests
+```
+
+## Scoring
+
+MOTA, IDF1 and ID switches come from `motmetrics`. Output on a parked bike counts as a false positive.
+
+- **Headline:** untouched labels, IoU 0.5 (0.3 alongside).
+- **Adjusted for riders:** also drops output that covers at least half of a labelled "people" box where no two-wheeler is labelled. The reason is in the data caveats. On the tuning clip, 14 output tracks lie mostly away from any two-wheeler label. We looked at each, and 11 are real bikes being ridden along the road.
+- The adjustment only helps where the rider is labelled. On the test clip it covers just 2% of detections, because most unlabelled bikes there have no label of any kind.

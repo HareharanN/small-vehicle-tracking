@@ -21,6 +21,8 @@ video:
   # x264 quality, lower is better. 18 is close to visually lossless: stronger
   # compression smears targets that are only ~20 px wide.
   crf: 18
+  # 1.5 s of trail: shows the direction without covering the road.
+  trail_frames: 15
 
 definitions:
   # "Small" = width AND height below this at 1280x720 (the brief's 40x40 px).
@@ -29,6 +31,8 @@ definitions:
 detector:
   # YOLO26m fine-tuned by scripts/train_detector.py.
   weights: weights/yolo26m_visdrone.pt
+  # Where run.py downloads that file if it is missing. Placeholder for now.
+  weights_url: https://github.com/REPLACE-ME/small-vehicle-tracking/releases/download/v1.0/yolo26m_visdrone.pt
   # COCO names, plus the single class of our fine-tuned model.
   class_names: [bicycle, motorcycle, two-wheeler]
   # full | tiles | tiles+full. On the tuning clip the fine-tuned model finds as
@@ -103,6 +107,43 @@ camera_motion:
   ransac_px: 3.0
   # A homography needs 4 points; below ~50 agreeing ones it is guesswork.
   min_inliers: 50
+
+tracker:
+  # A strong detection is needed to start a track, a weak one can continue it: a
+  # wrong start is a false track, a wrong continuation is one poor box.
+  # Swept on the tuning clip: births below 0.4 add false tracks faster than they
+  # find bikes, above 0.45 bikes are lost. Continuing is flat from 0.2 to 0.3 and
+  # worse below, where noise pulls tracks off their bike.
+  birth_confidence: 0.4
+  continue_confidence: 0.2
+  # A new track may not overlap a vehicle already claimed in this frame by more
+  # than this; the second box is usually the same bike without its rider. Results
+  # on the tuning clip are the same from 0.1 to 0.3 and duplicates return at 0.4.
+  # The loosest safe value blocks the fewest real bikes riding close together.
+  birth_max_iou: 0.3
+  # Distances are in box sizes, sqrt(width * height). On the tuning clip 99% of
+  # frame-to-frame steps are under about 1.1 sizes even with no prediction.
+  gate: 1.5
+  # Added per missed frame, because the prediction drifts, up to the cap.
+  gate_growth: 0.2
+  gate_cap: 3.0
+  # A match may not be this many times larger or smaller than the track.
+  max_size_ratio: 2.0
+  # Confirmed after 3 hits in its first 4 frames: noise rarely repeats that often.
+  confirm_hits: 3
+  confirm_window: 4
+  # One second without a detection, then the track ends.
+  max_misses: 10
+  # Standard deviations in box sizes, per frame. Measured on the tuning clip,
+  # where second differences of the detected centres have a spread of 0.09.
+  noise:
+    measured_centre: 0.05
+    measured_size: 0.1
+    centre_drift: 0.02
+    size_drift: 0.03
+    velocity_drift: 0.05
+    # A new track may already be moving at half a box size per frame.
+    initial_velocity: 0.5
 
 moving:
   # One second at 10 FPS: long enough for label jitter to average out.

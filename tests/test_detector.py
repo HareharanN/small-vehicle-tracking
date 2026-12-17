@@ -33,7 +33,8 @@ def _gt():
     rows = np.array([[1, 1, 10, 10, 20, 20, 1, 10, 1], [1, 2, 100, 10, 20, 20, 1, 10, 1],
                      [2, 1, 15, 10, 20, 20, 1, 10, 1]], float)
     ignore = np.array([[1, 0, 300, 300, 100, 100, 1, 0, 1]], float)
-    return GroundTruth(rows, np.array([True, False, True]), np.ones(3, bool), ignore)
+    return GroundTruth(rows, np.array([True, False, True]), np.ones(3, bool), ignore,
+                       np.empty((0, 9)))
 
 
 def test_ground_truth_scored_against_itself_is_perfect():

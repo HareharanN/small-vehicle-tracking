@@ -5,6 +5,7 @@ Writes, for each clip in config.yaml:
   data/<clip>.mp4         the pipeline's input video
   data/<clip>_gt.txt      two-wheelers, MOT format, class 3 = bicycle, 10 = motor
   data/<clip>_ignore.txt  areas that must not count for or against us
+  data/<clip>_people.txt  VisDrone's "people" boxes: riders and seated people
 
 Usage: python scripts/prepare_clip.py [--clip test|tune] [--source DIR]
 """
@@ -15,8 +16,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from common import (AWNING_TRICYCLE, CATEGORY, FRAME, IGNORED_REGION, OCCLUSION, ROOT,
-                    SCORE, TRICYCLE, TWO_WHEELERS, X, H, load_config, read_visdrone)
+from common import (AWNING_TRICYCLE, CATEGORY, FRAME, IGNORED_REGION, OCCLUSION, PEOPLE,
+                    ROOT, SCORE, TRICYCLE, TWO_WHEELERS, X, H, load_config, read_visdrone)
 from svt.video_io import VideoWriter
 
 # VisDrone gives occlusion as a level (0 %, 1-50 %, 50-100 %); MOT wants the
@@ -48,7 +49,7 @@ def write_video(frame_dir, frame_ids, path, size, fps, crf):
 def convert_annotations(ann, frame_ids, scale):
     """Apply the video's frame subsampling and scaling to the boxes.
 
-    Returns (ground truth, ignore) as MOT rows with clip frames numbered from 1.
+    Returns (ground truth, ignore, people) as MOT rows, clip frames numbered from 1.
     """
     ann = ann[np.isin(ann[:, FRAME], frame_ids)]
     out = np.zeros((len(ann), 9))
@@ -64,8 +65,9 @@ def convert_annotations(ann, frame_ids, scale):
     ignore = (ann[:, SCORE] == 0) | np.isin(
         ann[:, CATEGORY], (IGNORED_REGION, TRICYCLE, AWNING_TRICYCLE))
     bikes = np.isin(ann[:, CATEGORY], TWO_WHEELERS) & ~ignore
+    people = (ann[:, CATEGORY] == PEOPLE) & ~ignore
     by_frame = lambda rows: rows[np.lexsort((rows[:, 1], rows[:, 0]))]
-    return by_frame(out[bikes]), by_frame(out[ignore])
+    return by_frame(out[bikes]), by_frame(out[ignore]), by_frame(out[people])
 
 
 def main():
@@ -92,8 +94,8 @@ def main():
         scale = np.array(size) / source_size
         if abs(scale[0] - scale[1]) > 0.001:
             raise ValueError(f"{clip}: source is not 16:9, resizing would distort it")
-        gt, ignore = convert_annotations(read_visdrone(annotation), frame_ids, scale)
-        for name, rows in (("gt", gt), ("ignore", ignore)):
+        gt, ignore, people = convert_annotations(read_visdrone(annotation), frame_ids, scale)
+        for name, rows in (("gt", gt), ("ignore", ignore), ("people", people)):
             np.savetxt(ROOT / "data" / f"{clip}_{name}.txt", rows, delimiter=",",
                        fmt=["%d", "%d", "%.2f", "%.2f", "%.2f", "%.2f", "%d", "%d", "%.2f"])
         print(f"{clip}: {spec['sequence']} {source_size[0]}x{source_size[1]} -> "

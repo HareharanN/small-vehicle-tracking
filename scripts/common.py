@@ -9,9 +9,11 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets `python scripts/x.py` import svt
 
+from svt.boxes import intersections, iou_matrix  # noqa: E402
+
 # VisDrone columns: frame, id, x, y, w, h, score, category, truncation, occlusion
 FRAME, ID, X, Y, W, H, SCORE, CATEGORY, TRUNCATION, OCCLUSION = range(10)
-IGNORED_REGION, BICYCLE, TRICYCLE, AWNING_TRICYCLE, MOTOR = 0, 3, 7, 8, 10
+IGNORED_REGION, PEOPLE, BICYCLE, TRICYCLE, AWNING_TRICYCLE, MOTOR = 0, 2, 3, 7, 8, 10
 TWO_WHEELERS = (BICYCLE, MOTOR)
 
 
@@ -31,6 +33,12 @@ def read_mot(path):
     return np.loadtxt(path, delimiter=",", ndmin=2)
 
 
+def load_steps(clip):
+    """Camera map per frame from scripts/label_moving.py, None where unknown."""
+    steps = np.load(ROOT / "data" / f"{clip}_steps.npy")
+    return [None if np.isnan(step).any() else step for step in steps]
+
+
 @dataclass
 class GroundTruth:
     """What every evaluation scores against, so they all follow the same rules."""
@@ -38,6 +46,7 @@ class GroundTruth:
     moving: np.ndarray   # bool per row
     small: np.ndarray    # bool per row
     ignore: np.ndarray   # MOT rows: neither a hit nor a miss nor a false positive
+    people: np.ndarray   # MOT rows of riders and seated people, for the adjusted score
 
 
 def load_ground_truth(clip, small_px):
@@ -53,19 +62,8 @@ def load_ground_truth(clip, small_px):
     unknown = motion[:, 2] == -1
     ignore = np.vstack([read_mot(ROOT / "data" / f"{clip}_ignore.txt"), gt[unknown]])
     rows = gt[~unknown]
-    return GroundTruth(rows, motion[~unknown, 2] == 1, is_small(rows[:, 4:6], small_px), ignore)
-
-
-def intersections(a, b):
-    """Pairwise overlap areas of (N, 4) and (M, 4) x, y, w, h boxes."""
-    low = np.maximum(a[:, None, :2], b[None, :, :2])
-    high = np.minimum(a[:, None, :2] + a[:, None, 2:4], b[None, :, :2] + b[None, :, 2:4])
-    return np.clip(high - low, 0, None).prod(axis=2)
-
-
-def iou_matrix(a, b):
-    inter = intersections(a, b)
-    return inter / (a[:, 2:4].prod(1)[:, None] + b[:, 2:4].prod(1)[None] - inter)
+    return GroundTruth(rows, motion[~unknown, 2] == 1, is_small(rows[:, 4:6], small_px), ignore,
+                       read_mot(ROOT / "data" / f"{clip}_people.txt"))
 
 
 def in_ignore_area(boxes, ignore, min_share):
