@@ -2,18 +2,18 @@
 
 Background for the [README](../README.md): data, evaluation rules and the measurements behind each choice.
 
-Tested with Python 3.12, torch 2.14.1, ultralytics 8.4.240, opencv-python 5.1.0, numpy 2.5.5, scipy 1.18.1 and motmetrics 1.4.0.
-
 ## Data
 
 Both clips come from [VisDrone2019-MOT-train](https://github.com/VisDrone/VisDrone-Dataset).
 
 | Clip | Sequence | Source frames | Used for |
 |---|---|---|---|
-| `test` | `uav0000288_00001_v` | 1–972 (32.4 s) | Reported results only |
+| `test` | `uav0000288_00001_v` | 1–972 (32.4 s) | Reported results |
 | `tune` | `uav0000278_00001_v` | 1–962 (32.1 s) | Choosing thresholds |
 
-The test clip stops at frame 972 because the drone whip-pans straight afterwards, moving the picture over 100 px per source frame.
+Thresholds were chosen on the tuning clip. The birth-overlap rule was loosened after seeing the test clip's ground-truth ceiling score, not its real-detection score.
+
+The test clip stops at frame 972 because the drone whip-pans straight afterwards, moving the picture over 100 px per source frame. Fast pans are therefore untested.
 
 To rebuild the clips, extract the dataset, set `data.source` in `config.yaml`, and run:
 
@@ -111,7 +111,6 @@ python scripts/tune_tracker.py
 pytest tests
 ```
 
-
 ### Ablation
 
 Cost function and camera compensation, on identical cached detections (test clip, strict, IoU 0.5). Compensation is switched off for association only; the moving/parked test always uses it. The IoU tracker got its best threshold from the tuning clip.
@@ -125,15 +124,75 @@ Cost function and camera compensation, on identical cached detections (test clip
 
 The tuning clip agrees: 47.1% for distance and 48.4% for IoU with compensation, 33.4% and 31.4% without. Full table: [`results/ablation.txt`](../results/ablation.txt).
 
+### Distance or IoU
+
+IoU is zero for a near miss and for a box across the street alike, while distance still tells them apart. The distance gate also widens with missed frames, from 1.5 to 3 box sizes, so a bike can be matched again after its predicted box has drifted off it.
+
+That happens: after 3 to 10 missed frames on the test clip, about a third of the distance matches had almost no overlap with the predicted box (IoU under 0.1). But it brought no gain. This one-off check counts the gaps of at least 3 missed frames that each tracker bridged, where both ends lie on a labelled vehicle:
+
+| Cost | Same vehicle | Another vehicle |
+|---|---|---|
+| Distance | 40 | 9 |
+| IoU | 42 | 2 |
+
+On the tuning clip both bridged 8 gaps, all correctly. So on this clip, distance matching mainly added wrong links.
+
+## Failures in detail
+
+Times refer to the annotated video.
+
+- **Shade and tiny bikes.** At IoU 0.3 the tracker finds 19% of moving bikes in the darkest areas and about 60% in normal light, 3% under 15 px, and 26% in the last 5 seconds.
+- **Visible riders missed.** One rider on the crossing is found in only 9% of frames from 0:00 to 0:10. A rider in pink at 0:14 gets no detection at all.
+- **ID jump at 0:21.** ID 68 starts on a bike carrying two people and moves to the cyclist beside it.
+- **Drift onto pedestrians.** Tracks 2, 6, 7 and 15 start on parked bikes and end on people, 15 on a person standing beside a bike. Track 18 hops along a row of parked bikes, and track 20 follows two pedestrians from the start. The cost compares position and size only, so nothing tells the tracker that a person is not a bike.
+
+### Why mistakes cluster at the start
+
+Six of the seven mistaken tracks lie in frames 1–42 (0:00–0:04).
+
+| Frames | Labelled parked bikes per frame | Labelled people per frame | Camera shift, px per frame |
+|---|---|---|---|
+| 2–14 | 27 | 31 | 10 |
+| 15–28 | 20 | 33 | 12 |
+| 29–42 | 11 | 30 | 6 |
+| 43–324 | 7–10 | 11–27 | 2–10 |
+
+- **Most likely cause: crowding.** The drone starts above rows of parked bikes with people walking between them. When the detector misses a parked bike for a few frames, the widened gate reaches a neighbour. Five of the six tracks jump, by 0.6 to 4.8 box sizes and mostly after missed frames. The sixth, track 20, is two pedestrians walking.
+- **Why the jump is output.** The moving filter ignores a single jump only if the track is seen parked both before and after it. These five end within a second of the jump, so it passes as movement.
+- **Missing motion history is not the main cause.** Four of the five were correctly judged parked for 12 to 23 detections before they jumped. Restarting the tracker at later frames did not consistently add false tracks at the new start.
+- **Camera motion is not the main cause.** It is just as strong at frames 161–220 and 281–324, where only one mistaken track appears.
+
+The seventh, track 85 (0:31), is a red object on the ground seen for only 6 frames. It never jumps. A small camera-motion error over that short span is the likely reason.
+
+### Where the missed boxes go
+
+Of 2,077 moving boxes, 1,145 are missed at IoU 0.5:
+
+| Cause | Share |
+|---|---|
+| Nothing detected, or a box too loose to count | 49% |
+| Detected, but too weak to continue a track (under 0.2) | 40% |
+| Lost by the tracker: birth 5%, moving filter 3%, ended track 2% | 10% |
+
+## Throughput
+
+| ms per frame | Decode | Detect | Camera motion | Track + moving filter | End to end |
+|---|---|---|---|---|---|
+| GPU, whole test clip | 2 | 19 | 22 | 1 | 23 FPS (19 FPS with the annotated video) |
+| CPU, first 60 frames | 2 | 460 | 24 | 2 | 2 FPS |
+
+RTX 4060 Laptop (8 GB), i7-13620H, Windows 11. Model loading is left out. Processing keeps up with a 10 FPS source, but `run.py` writes its output at the end, because the moving test needs to look ahead.
+
 ## Scoring
 
 MOTA, IDF1 and ID switches come from `motmetrics`. Output on a parked bike counts as a false positive.
 
-- **Headline:** untouched labels, IoU 0.5 (0.3 alongside).
+- **Headline:** untouched labels, IoU 0.5. At IoU 0.3, IDF1 is 55.6% strict, 55.9% adjusted and 58.8% hand-checked.
 - **Adjusted for riders:** also drops output that covers at least half of a labelled "people" box where no two-wheeler is labelled. The reason is in the data caveats. On the tuning clip, 14 output tracks lie mostly away from any two-wheeler label. We looked at each, and 11 are real bikes being ridden along the road.
 - The adjustment only helps where the rider is labelled. On the test clip it covers just 2% of detections, because most unlabelled bikes there have no label of any kind.
-- **Hand-checked:** we looked at the 17 output tracks behind most false positives on the test clip: those that are mostly false, or have at least 10 boxes away from any label. Ten are real moving bikes and seven are mistakes. Unlabelled output on the ten is dropped; nothing else changes. Verdicts: [`results/hand_check.csv`](../results/hand_check.csv), pictures: [`results/false_tracks_test.jpg`](../results/false_tracks_test.jpg).
-- **Small moving vehicles** are scored separately. Output on a larger moving vehicle, or unmatched output that is itself larger, then counts neither way.
+- **Hand-checked:** verdicts were checked by hand by the author. They cover the 17 output tracks behind most false positives on the test clip: those that are mostly false, or have at least 10 boxes away from any label. Ten are real moving bikes and seven are mistakes. Unlabelled output on the ten is dropped; nothing else changes. Verdicts: [`results/hand_check.csv`](../results/hand_check.csv), pictures: [`results/false_tracks_test.jpg`](../results/false_tracks_test.jpg).
+- **Small moving vehicles** are scored separately. Output on a larger moving vehicle, or unmatched output that is itself larger, then counts neither way. Strict IDF1 is 43.6% with 4 switches.
+- **Parked bikes:** only 25 output boxes sit on a labelled parked bike.
 
 ```
 python scripts/evaluate.py            # scores and the miss breakdown
