@@ -1,6 +1,6 @@
 # Setup by platform
 
-Python 3.12, from the repository root:
+Use Python 3.12 and run these from the repository root:
 
 | Windows (PowerShell) | macOS / Linux |
 |---|---|
@@ -9,12 +9,18 @@ Python 3.12, from the repository root:
 | `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130` | (skip this step) |
 | `pip install -r requirements.txt` | `pip install -r requirements.txt` |
 
-The extra Windows step is for NVIDIA GPUs: the default Windows build of PyTorch is CPU-only. Without an NVIDIA GPU, skip it.
+The extra Windows step is only for NVIDIA GPUs, because the default Windows build of PyTorch is CPU-only.
 
-`run.py` picks CUDA, then Apple MPS, then CPU. Use `--device cuda`, `mps` or `cpu` to choose yourself.
+`run.py` picks CUDA, then Apple MPS, then CPU. To choose yourself, pass `--device cuda`, `mps` or `cpu`.
 
-**Input clip:** save it as `data/test.mp4`, or pass any other video with `--video`. The thresholds assume about 10 FPS.
+## Input clip
 
-**Detector weights** (44 MB) are not in the repository. If `weights/yolo26m_visdrone.pt` is missing, `run.py` downloads it from `detector.weights_url` in `config.yaml`. *That URL is a placeholder until the weights are published.* Until then, train them as described in [details](details.md#fine-tuning).
+Save the clip as `data/test.mp4`, or pass any other video with `--video`. The thresholds assume about 10 FPS.
 
-Tested with Python 3.12, torch 2.14.1, ultralytics 8.4.240, opencv-python 5.1.0, numpy 2.5.5, scipy 1.18.1 and motmetrics 1.4.0 on Windows 11. macOS and Linux have not been tested.
+## Detector weights
+
+The weights (44 MB) are not in the repository. If `weights/yolo26m_visdrone.pt` is missing, `run.py` downloads it from `detector.weights_url` in `config.yaml`. That URL is a placeholder until the weights are published. Until then, train them as described in [details](details.md#fine-tuning).
+
+## Tested versions
+
+Python 3.12, torch 2.14.1, ultralytics 8.4.240, opencv-python 5.1.0, numpy 2.5.5, scipy 1.18.1 and motmetrics 1.4.0 on Windows 11. We have not tested macOS or Linux.
