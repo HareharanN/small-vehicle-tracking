@@ -83,7 +83,8 @@ def main():
     sheet = [cv2.resize(i, None, fx=0.6, fy=0.6, interpolation=cv2.INTER_AREA) for i in sheet]
     gap = np.full((8, sheet[0].shape[1], 3), 255, np.uint8)
     columns = [np.vstack([x for i in sheet[c::2] for x in (i, gap)][:-1]) for c in (0, 1)]
-    joined = np.hstack([columns[0], np.full((columns[0].shape[0], 8, 3), 255, np.uint8), columns[1]])
+    divider = np.full((columns[0].shape[0], 8, 3), 255, np.uint8)
+    joined = np.hstack([columns[0], divider, columns[1]])
     cv2.imwrite(str(ROOT / "results" / f"missed_{Path(args.weights).stem}.jpg"), joined,
                 [cv2.IMWRITE_JPEG_QUALITY, 85])
 

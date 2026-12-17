@@ -40,8 +40,8 @@ class Track:
 def distance_cost(tracks, boxes):
     """Centre distance from prediction to detection, in box sizes.
 
-    Not IoU: a 15 px bike that is 15 px from its prediction has IoU 0, and so
-    does one 200 px away, so IoU cannot tell a near miss from nonsense.
+    Unlike IoU, it still ranks candidates that no longer overlap the prediction.
+    scripts/ablation.py compares the two: on our clips they score about the same.
     """
     predicted = np.array([t.filter.centre for t in tracks])
     centres = boxes[:, :2] + boxes[:, 2:4] / 2
@@ -105,7 +105,6 @@ class Tracker:
             else:
                 track.miss()
         self._retire_and_confirm()
-
         self._start_tracks(detections, [d for _, d in pairs])
 
     def _start_tracks(self, detections, claimed):

@@ -2,8 +2,9 @@
 
 A track is shown if most of its boxes are false positives at IoU 0.5, or if at
 least 10 of them are away from any label. Each one gets four crops, spread over
-its unlabelled boxes, or over its false ones if it has fewer than four: yellow = our box, green = labelled
-two-wheelers, blue = labelled people. The verdicts go in results/hand_check.csv.
+its unlabelled boxes, or over its false ones if it has fewer than four. Yellow is
+our box, green a labelled two-wheeler, blue a labelled person. The verdicts go in
+results/hand_check.csv.
 
 Usage: python scripts/show_false_tracks.py [--clip test]
 """
@@ -12,12 +13,13 @@ import argparse
 import cv2
 import numpy as np
 
-from common import ROOT, in_ignore_area, load_config, load_ground_truth, load_steps
-from eval_detector import cache_path
-from evaluate import track, unlabelled
+from common import (ROOT, in_ignore_area, load_config, load_ground_truth, load_steps,
+                    run_tracker)
+from eval_detector import load_detections
+from evaluate import unlabelled
 from scoring import best_pairs
 from svt.render import draw_text
-from svt.tracker import moving_rows
+from svt.tracker import Tracker, moving_rows
 from svt.video_io import read_frames
 
 CROPS, HALF, ZOOM, PER_ROW, MIN_UNLABELLED = 4, 36, 4, 3, 10
@@ -58,9 +60,8 @@ def main():
     parser.add_argument("--clip", default="test", choices=cfg["data"]["clips"])
     clip = parser.parse_args().clip
     gt, steps = load_ground_truth(clip, cfg["definitions"]["small_px"]), load_steps(clip)
-    detections = np.load(cache_path(cfg["detector"]["weights"], clip,
-                                    cfg["detector"]["mode"]))["detections"]
-    output = moving_rows(track(detections, steps, cfg), steps, cfg["moving"])
+    tracks = run_tracker(Tracker(cfg["tracker"]), load_detections(cfg, clip), steps)
+    output = moving_rows(tracks, steps, cfg["moving"])
     ignore_overlap = cfg["evaluation"]["ignore_overlap"]
     wrong = false_positives(gt, output, 0.5, ignore_overlap)
     alone = unlabelled(gt, output, ignore_overlap)

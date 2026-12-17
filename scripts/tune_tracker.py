@@ -10,8 +10,8 @@ Usage: python scripts/tune_tracker.py
 """
 import numpy as np
 
-from common import ROOT, load_config, load_ground_truth, load_steps, read_mot
-from eval_detector import cache_path
+from common import ROOT, load_config, load_ground_truth, load_steps, read_mot, run_tracker
+from eval_detector import load_detections
 from scoring import score
 from svt.tracker import Tracker, moving_rows
 
@@ -20,10 +20,8 @@ BIRTH, CONTINUE = (0.3, 0.35, 0.4, 0.45, 0.5), (0.05, 0.1, 0.15, 0.2, 0.25, 0.3)
 
 def track_clip(detections, steps, cfg, **overrides):
     """Track (frame, x, y, w, h, conf) rows. Returns the moving output as MOT rows."""
-    tracker = Tracker({**cfg["tracker"], **overrides})
-    for frame in range(1, len(steps)):
-        tracker.update(detections[detections[:, 0] == frame, 1:6], steps[frame])
-    return moving_rows(tracker.finish(), steps, cfg["moving"])
+    tracks = run_tracker(Tracker({**cfg["tracker"], **overrides}), detections, steps)
+    return moving_rows(tracks, steps, cfg["moving"])
 
 
 def main():
@@ -46,8 +44,7 @@ def main():
                                                 ev["ignore_overlap"])))
 
     gt, steps = load_ground_truth("tune", small_px), load_steps("tune")
-    detections = np.load(cache_path(cfg["detector"]["weights"], "tune",
-                                    cfg["detector"]["mode"]))["detections"]
+    detections = load_detections(cfg, "tune")
     chosen = track_clip(detections, steps, cfg)
     lines += ["", "== Tuning clip, real detections, settings from config.yaml ==", head]
     for iou in ev["iou"]:

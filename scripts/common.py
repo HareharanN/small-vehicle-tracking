@@ -9,7 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))  # lets `python scripts/x.py` import svt
 
-from svt.boxes import intersections, iou_matrix  # noqa: E402
+from svt.boxes import intersections, iou_matrix  # noqa: E402, F401
 
 # VisDrone columns: frame, id, x, y, w, h, score, category, truncation, occlusion
 FRAME, ID, X, Y, W, H, SCORE, CATEGORY, TRUNCATION, OCCLUSION = range(10)
@@ -37,6 +37,13 @@ def load_steps(clip):
     """Camera map per frame from scripts/label_moving.py, None where unknown."""
     steps = np.load(ROOT / "data" / f"{clip}_steps.npy")
     return [None if np.isnan(step).any() else step for step in steps]
+
+
+def run_tracker(tracker, detections, steps):
+    """Feed (frame, x, y, w, h, conf) rows to a tracker. Returns its confirmed tracks."""
+    for frame in range(1, len(steps)):
+        tracker.update(detections[detections[:, 0] == frame, 1:6], steps[frame])
+    return tracker.finish()
 
 
 @dataclass

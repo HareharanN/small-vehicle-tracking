@@ -11,8 +11,8 @@ Usage: python scripts/ablation.py
 """
 import numpy as np
 
-from common import ROOT, iou_matrix, load_config, load_ground_truth, load_steps
-from eval_detector import cache_path
+from common import ROOT, iou_matrix, load_config, load_ground_truth, load_steps, run_tracker
+from eval_detector import load_detections
 from scoring import score
 from svt.tracker import Tracker, moving_rows
 
@@ -32,13 +32,8 @@ class IouTracker(Tracker):
 def run(kind, clip, cfg, compensate, min_iou=None):
     """Return (moving output, number of confirmed tracks) for one clip."""
     steps = load_steps(clip)
-    detections = np.load(cache_path(cfg["detector"]["weights"], clip,
-                                    cfg["detector"]["mode"]))["detections"]
-    tracker = kind({**cfg["tracker"], "min_iou": min_iou})
-    for frame in range(1, len(steps)):
-        tracker.update(detections[detections[:, 0] == frame, 1:6],
-                       steps[frame] if compensate else None)
-    tracks = tracker.finish()
+    tracks = run_tracker(kind({**cfg["tracker"], "min_iou": min_iou}), load_detections(cfg, clip),
+                         steps if compensate else [None] * len(steps))
     return moving_rows(tracks, steps, cfg["moving"]), len(tracks)
 
 

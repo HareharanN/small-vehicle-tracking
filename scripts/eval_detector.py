@@ -23,6 +23,12 @@ def cache_path(weights, clip, mode):
     return ROOT / "outputs" / "detections" / f"{Path(weights).stem}_{clip}_{mode}.npz"
 
 
+def load_detections(cfg, clip):
+    """Cached boxes of the configured detector: frame, x, y, w, h, confidence."""
+    return np.load(cache_path(cfg["detector"]["weights"], clip,
+                              cfg["detector"]["mode"]))["detections"]
+
+
 def run_detector(detector, clip, device):
     """Detect on every frame. Returns (rows of frame, x, y, w, h, conf; ms per frame)."""
     frames = list(read_frames(ROOT / "data" / f"{clip}.mp4"))  # decoding is not timed here
@@ -126,7 +132,8 @@ def main():
             for conf in sorted({0.01, 0.05, 0.1, 0.2, 0.3, 0.5, gate}):
                 line = f"{mode:<12}{float(cached['ms']):>9.1f}{conf:>7.2f}"
                 for s in scores:
-                    line += (f" |          {s.recall('all', conf):>5.0%}{s.recall('moving', conf):>8.0%}"
+                    line += (f" |          {s.recall('all', conf):>5.0%}"
+                             f"{s.recall('moving', conf):>8.0%}"
                              f"{s.recall('small moving', conf):>12.0%}{s.precision(conf):>11.0%}")
                 lines.append(line + ("  <- gate" if conf == gate else ""))
     text = "\n".join(lines)

@@ -1,4 +1,4 @@
-"""YOLO two-wheeler detector with tiled inference for small targets."""
+"""YOLO two-wheeler detector, on the full frame or on enlarged tiles."""
 import cv2
 import numpy as np
 

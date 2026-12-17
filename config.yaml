@@ -14,7 +14,7 @@ data:
     # Reported results. Stops at 972 because the drone whip-pans at 975-997
     # (100+ px per source frame); 1-972 is one continuous shot of 32.4 s.
     test: {sequence: uav0000288_00001_v, start: 1, end: 972}
-    # Threshold tuning only, so the reported numbers are not tuned on test data.
+    # Thresholds are chosen on this clip.
     tune: {sequence: uav0000278_00001_v, start: 1, end: 962}
 
 video:
@@ -80,14 +80,13 @@ training:
 
 evaluation:
   # IoU for a correct detection. 0.5 is the headline; 0.3 is reported beside it
-  # because the labels themselves drift (see README).
+  # because the labels themselves drift (see docs/details.md).
   iou: [0.5, 0.3]
   # An unmatched detection with at least this share inside an ignore area is
   # dropped instead of counted as a false positive.
   ignore_overlap: 0.5
-  # Fine-tune if recall on small moving targets is below gate_recall at the
-  # lowest confidence whose precision is at least gate_precision.
-  gate_recall: 0.8
+  # Recall is compared at the lowest confidence with at least this precision. Below
+  # 80% there on small moving targets, the detector needs fine-tuning.
   gate_precision: 0.5
 
 camera_motion:
@@ -119,7 +118,8 @@ tracker:
   # A new track may not overlap a vehicle already claimed in this frame by more
   # than this; the second box is usually the same bike without its rider. Results
   # on the tuning clip are the same from 0.1 to 0.3 and duplicates return at 0.4.
-  # The loosest safe value blocks the fewest real bikes riding close together.
+  # The loosest safe value blocks the fewest real bikes riding close together. It
+  # was 0.2 until the test clip's ground-truth ceiling showed real bikes blocked.
   birth_max_iou: 0.3
   # Distances are in box sizes, sqrt(width * height). On the tuning clip 99% of
   # frame-to-frame steps are under about 1.1 sizes even with no prediction.

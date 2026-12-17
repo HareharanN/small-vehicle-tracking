@@ -30,7 +30,7 @@ def test_five_frames_worked_out_by_hand():
     out[(out[:, 0] >= 4) & (out[:, 1] == 1), 1] = 7
     out = np.vstack([out, rows((3, 9, 600, 600))])
     result = score(truth(TWO_BIKES), out, 0.5, 0.5)
-    assert (result["num_switches"], result["num_misses"], result["num_false_positives"]) == (1, 1, 1)
+    assert result["num_switches"] == result["num_misses"] == result["num_false_positives"] == 1
     assert np.isclose(result["mota"], 0.7) and np.isclose(result["idf1"], 0.7)
 
 

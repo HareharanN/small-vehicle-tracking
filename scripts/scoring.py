@@ -6,7 +6,7 @@ from scipy.optimize import linear_sum_assignment
 from common import in_ignore_area, intersections, iou_matrix, is_small
 
 METRICS = ["mota", "idf1", "num_switches", "num_false_positives", "num_misses",
-           "num_unique_objects", "mostly_tracked"]
+           "num_unique_objects"]
 
 
 def best_pairs(a, b, min_iou):

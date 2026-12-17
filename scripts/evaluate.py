@@ -15,8 +15,9 @@ import csv
 
 import numpy as np
 
-from common import ROOT, in_ignore_area, iou_matrix, load_config, load_ground_truth, load_steps
-from eval_detector import cache_path
+from common import (ROOT, in_ignore_area, iou_matrix, load_config, load_ground_truth, load_steps,
+                    run_tracker)
+from eval_detector import load_detections
 from scoring import best_pairs, score
 from svt.tracker import Tracker, moving_rows
 from svt.video_io import read_frames
@@ -32,14 +33,6 @@ REASONS = [
     ("tracker", "moving filter: tracked, but judged parked or unknown"),
     ("tracker", "other: output there was given to a neighbouring vehicle"),
 ]
-
-
-def track(detections, steps, cfg):
-    """Return every confirmed track for (frame, x, y, w, h, conf) rows."""
-    tracker = Tracker(cfg["tracker"])
-    for frame in range(1, len(steps)):
-        tracker.update(detections[detections[:, 0] == frame, 1:6], steps[frame])
-    return tracker.finish()
 
 
 def unlabelled(gt, output, ignore_overlap):
@@ -80,26 +73,28 @@ def explain_misses(gt, detections, tracks, output, min_iou, continue_confidence)
     misses, tracked_at = [], {}
     for frame in np.unique(gt.rows[:, 0]):
         truth = gt.rows[(gt.rows[:, 0] == frame) & gt.moving]
-        ious = [iou_matrix(truth[:, 2:6], rows[rows[:, 0] == frame][:, columns]) for rows, columns
-                in ((detections, slice(1, 5)), (output, slice(2, 6)), (claimed, slice(1, 5)))]
-        strong = detections[detections[:, 0] == frame, 5] >= continue_confidence
-        found = best_pairs(truth[:, 2:6], output[output[:, 0] == frame, 2:6], min_iou) >= 0
-        for i, row in enumerate(truth):
-            near, good = ious[0][i].max(initial=0), ious[0][i] >= min_iou
-            on_track = ious[2][i].max(initial=0) >= min_iou
-            if on_track:
-                tracked_at.setdefault(row[1], []).append(frame)
+        now = detections[detections[:, 0] == frame]
+        shown = output[output[:, 0] == frame, 2:6]
+        detected = iou_matrix(truth[:, 2:6], now[:, 1:5])
+        on_output = iou_matrix(truth[:, 2:6], shown).max(axis=1, initial=0) >= min_iou
+        on_track = iou_matrix(truth[:, 2:6], claimed[claimed[:, 0] == frame, 1:]).max(
+            axis=1, initial=0) >= min_iou
+        found = best_pairs(truth[:, 2:6], shown, min_iou) >= 0
+        for i, vehicle in enumerate(truth[:, 1]):
+            if on_track[i]:
+                tracked_at.setdefault(vehicle, []).append(frame)
             if found[i]:
                 continue
+            good = detected[i] >= min_iou
             if not good.any():
-                reason = 0 if near < NOWHERE_NEAR else 1
-            elif not (good & strong).any():
+                reason = 0 if detected[i].max(initial=0) < NOWHERE_NEAR else 1
+            elif not (good & (now[:, 5] >= continue_confidence)).any():
                 reason = 2
-            elif not on_track:
+            elif not on_track[i]:
                 reason = 3  # or 4, once every frame of the vehicle is known
             else:
-                reason = 6 if ious[1][i].max(initial=0) >= min_iou else 5
-            misses.append((frame, row[1], reason))
+                reason = 6 if on_output[i] else 5
+            misses.append((frame, vehicle, reason))
     return np.array([4 if reason == 3 and frame > min(tracked_at.get(vehicle, [np.inf]))
                      else reason for frame, vehicle, reason in misses], int)
 
@@ -138,13 +133,12 @@ def main():
     clip = parser.parse_args().clip
 
     gt, steps = load_ground_truth(clip, small_px), load_steps(clip)
-    detections = np.load(cache_path(cfg["detector"]["weights"], clip,
-                                    cfg["detector"]["mode"]))["detections"]
-    tracks = track(detections, steps, cfg)
+    detections = load_detections(cfg, clip)
+    tracks = run_tracker(Tracker(cfg["tracker"]), detections, steps)
     output = moving_rows(tracks, steps, cfg["moving"])
 
     versions = [("strict", output, False), ("adjusted for riders", output, True)]
-    if clip == "test" and HAND_CHECK.exists():
+    if clip == "test":
         versions.append(("hand-checked", hand_checked(gt, output, ev["ignore_overlap"]), False))
     lines = [f"{clip} clip: {len(np.unique(output[:, 1]))} output tracks, {len(output)} boxes",
              f"{'':<42}{'IDF1':>7}{'switches':>10}{'MOTA':>8}{'false pos.':>12}{'on parked':>11}"
@@ -154,17 +148,19 @@ def main():
         for iou in ev["iou"]:
             for name, rows, adjusted in versions:
                 r = score(gt, rows, iou, ev["ignore_overlap"], adjusted, limit)
+                label = f"{group}, IoU {iou}, {name}"
                 lines.append(
-                    f"{f'{group}, IoU {iou}, {name}':<42}{r['idf1']:>7.1%}{r['num_switches']:>10.0f}"
-                    f"{r['mota']:>8.1%}{r['num_false_positives']:>12.0f}{r['on_parked']:>11}"
+                    f"{label:<42}{r['idf1']:>7.1%}{r['num_switches']:>10.0f}{r['mota']:>8.1%}"
+                    f"{r['num_false_positives']:>12.0f}{r['on_parked']:>11}"
                     f"{r['num_misses']:>8.0f}{counted.sum():>10}{r['num_unique_objects']:>10.0f}")
 
     for iou in ev["iou"]:
         reasons = explain_misses(gt, detections, tracks, output, iou,
                                  cfg["tracker"]["continue_confidence"])
         counts = np.bincount(reasons, minlength=len(REASONS))
-        lines += ["", f"Why {len(reasons)} of {gt.moving.sum()} moving boxes were missed, IoU {iou}"]
-        lines += [f"  {stage:<10}{text:<62}{n:>6}{n / max(len(reasons), 1):>6.0%}"
+        lines += ["", f"Why {len(reasons)} of {gt.moving.sum()} moving boxes were missed, "
+                      f"IoU {iou}"]
+        lines += [f"  {stage:<10}{text:<62}{n:>6}{n / len(reasons):>6.0%}"
                   for (stage, text), n in zip(REASONS, counts)]
     lines += recall_by_condition(gt, output, clip, 0.3)
     text = "\n".join(lines)

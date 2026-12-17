@@ -16,8 +16,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from common import (AWNING_TRICYCLE, CATEGORY, FRAME, IGNORED_REGION, OCCLUSION, PEOPLE,
-                    ROOT, SCORE, TRICYCLE, TWO_WHEELERS, X, H, load_config, read_visdrone)
+from common import (AWNING_TRICYCLE, CATEGORY, FRAME, H, ID, IGNORED_REGION, OCCLUSION, PEOPLE,
+                    ROOT, SCORE, TRICYCLE, TWO_WHEELERS, X, load_config, read_visdrone)
 from svt.video_io import VideoWriter
 
 # VisDrone gives occlusion as a level (0 %, 1-50 %, 50-100 %); MOT wants the
@@ -52,9 +52,10 @@ def convert_annotations(ann, frame_ids, scale):
     Returns (ground truth, ignore, people) as MOT rows, clip frames numbered from 1.
     """
     ann = ann[np.isin(ann[:, FRAME], frame_ids)]
+    ann = ann[np.lexsort((ann[:, ID], ann[:, FRAME]))]
     out = np.zeros((len(ann), 9))
     out[:, 0] = np.searchsorted(frame_ids, ann[:, FRAME]) + 1
-    out[:, 1] = ann[:, 1]
+    out[:, 1] = ann[:, ID]
     out[:, 2:6] = ann[:, X:H + 1] * np.tile(scale, 2)
     out[:, 6] = 1
     out[:, 7] = ann[:, CATEGORY]
@@ -66,8 +67,7 @@ def convert_annotations(ann, frame_ids, scale):
         ann[:, CATEGORY], (IGNORED_REGION, TRICYCLE, AWNING_TRICYCLE))
     bikes = np.isin(ann[:, CATEGORY], TWO_WHEELERS) & ~ignore
     people = (ann[:, CATEGORY] == PEOPLE) & ~ignore
-    by_frame = lambda rows: rows[np.lexsort((rows[:, 1], rows[:, 0]))]
-    return by_frame(out[bikes]), by_frame(out[ignore]), by_frame(out[people])
+    return out[bikes], out[ignore], out[people]
 
 
 def main():
